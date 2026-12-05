@@ -81,9 +81,10 @@
        </div>`;
 
   // Cada chip lleva a la tarjeta de su pieza en "Componentes"
-  $("#heroChips").innerHTML = D.componentes
-    .map((c) => `<li><a href="#pieza-${c.id}" data-ir="${c.id}" aria-label="Ver ${esc(c.nombre)}">${esc(c.corto)}</a></li>`)
-    .join("");
+  const chip = (c, cls = "") =>
+    `<li${cls ? ` class="${cls}"` : ""}><a href="#pieza-${c.id}" data-ir="${c.id}" aria-label="Ver ${esc(c.nombre)}">${esc(c.corto)}</a></li>`;
+  $("#heroChips").innerHTML =
+    D.componentes.map((c) => chip(c)).join("") + D.perifericos.map((c) => chip(c, "is-peri")).join("");
 
   // Parallax de la torre
   const tower = $("#tower");
