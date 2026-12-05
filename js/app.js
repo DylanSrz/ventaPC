@@ -194,16 +194,17 @@
   renderExplode();
 
   /* ---------- Contadores ---------- */
+  // pieza: tarjeta a la que lleva cada estadística
   const stats = [
-    { n: 10, suf: "", label: "Núcleos CPU", sub: "6P + 4E" },
-    { n: 16, suf: "", label: "Hilos", sub: "hasta 4.9 GHz" },
-    { n: 8, suf: " GB", label: "VRAM GDDR6", sub: "RTX 4060" },
-    { n: 32, suf: " GB", label: "RAM DDR5", sub: "6000 MHz" },
-    { n: 7450, suf: "", label: "MB/s lectura", sub: "Samsung 990 PRO" },
-    { n: 165, suf: " Hz", label: "2 monitores", sub: "LG UltraGear 24\"" },
+    { n: 10, suf: "", label: "Núcleos CPU", sub: "6P + 4E", pieza: "cpu" },
+    { n: 16, suf: "", label: "Hilos", sub: "hasta 4.9 GHz", pieza: "cpu" },
+    { n: 8, suf: " GB", label: "VRAM GDDR6", sub: "RTX 4060", pieza: "gpu" },
+    { n: 32, suf: " GB", label: "RAM DDR5", sub: "6000 MHz", pieza: "ram" },
+    { n: 7450, suf: "", label: "MB/s lectura", sub: "Samsung 990 PRO", pieza: "ssd" },
+    { n: 165, suf: " Hz", label: "2 monitores", sub: "LG UltraGear 24\"", pieza: "monitor" },
   ];
   $("#stats").innerHTML = stats
-    .map((s) => `<div class="stat reveal"><strong data-count="${s.n}" data-suf="${s.suf}">0${s.suf}</strong><span>${s.label}</span><small>${s.sub}</small></div>`)
+    .map((s) => `<a class="stat reveal" href="#pieza-${s.pieza}" data-ir="${s.pieza}"><strong data-count="${s.n}" data-suf="${s.suf}">0${s.suf}</strong><span>${s.label}</span><small>${s.sub}</small></a>`)
     .join("");
   const countUp = (el) => {
     const end = +el.dataset.count, suf = el.dataset.suf;
