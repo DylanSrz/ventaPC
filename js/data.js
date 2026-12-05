@@ -301,10 +301,11 @@ window.VENTA = {
     { juego: "Red Dead Redemption 2", ajustes: "Alto", fps: 75 },
   ],
 
+  // piezas: ids de las tarjetas a las que llevan los chips de cada uso
   usos: [
-    { titulo: "Gaming 1080p alto refresco", texto: "Aprovecha los 165 Hz en shooters competitivos, con una segunda pantalla para Discord o stream." },
-    { titulo: "Streaming", texto: "Codificador NVENC, QuadCast S y StreamCam: todo listo para transmitir." },
-    { titulo: "Edición de video y foto", texto: "32 GB DDR5 y SSD de 7450 MB/s para proyectos pesados." },
-    { titulo: "Programación y multitarea", texto: "10 núcleos / 16 hilos para compilar, virtualizar y más." },
+    { titulo: "Gaming 1080p alto refresco", texto: "Aprovecha los 165 Hz en shooters competitivos, con una segunda pantalla para Discord o stream.", piezas: ["gpu", "monitor"] },
+    { titulo: "Streaming", texto: "Codificador NVENC, QuadCast S y StreamCam: todo listo para transmitir.", piezas: ["gpu", "mic", "cam"] },
+    { titulo: "Edición de video y foto", texto: "32 GB DDR5 y SSD de 7450 MB/s para proyectos pesados.", piezas: ["ram", "ssd"] },
+    { titulo: "Programación y multitarea", texto: "10 núcleos / 16 hilos para compilar, virtualizar y más.", piezas: ["cpu"] },
   ],
 };
