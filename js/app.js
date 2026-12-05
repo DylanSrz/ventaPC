@@ -80,11 +80,10 @@
          <span class="price__ref">Precio de venta: consúltalo por WhatsApp</span>
        </div>`;
 
-  // Cada chip lleva a la tarjeta de su pieza en "Componentes"
-  const chip = (c, cls = "") =>
-    `<li${cls ? ` class="${cls}"` : ""}><a href="#pieza-${c.id}" data-ir="${c.id}" aria-label="Ver ${esc(c.nombre)}">${esc(c.corto)}</a></li>`;
-  $("#heroChips").innerHTML =
-    D.componentes.map((c) => chip(c)).join("") + D.perifericos.map((c) => chip(c, "is-peri")).join("");
+  // Cada chip lleva a la tarjeta de su pieza (los periféricos van con borde punteado)
+  const chip = (c) =>
+    `<li${D.perifericos.includes(c) ? ` class="is-peri"` : ""}><a href="#pieza-${c.id}" data-ir="${c.id}" aria-label="Ver ${esc(c.nombre)}">${esc(c.corto)}</a></li>`;
+  $("#heroChips").innerHTML = todos.map(chip).join("");
 
   // Parallax de la torre
   const tower = $("#tower");
@@ -472,7 +471,11 @@
       })
       .join("");
   $("#perfUses").innerHTML = D.usos
-    .map((u, i) => `<div class="use reveal"><h4>${esc(u.titulo)}</h4><p>${esc(u.texto)}</p></div>`)
+    .map((u) => {
+      const piezas = (u.piezas || []).map((id) => todos.find((c) => c.id === id)).filter(Boolean);
+      return `<div class="use reveal"><h4>${esc(u.titulo)}</h4><p>${esc(u.texto)}</p>${
+        piezas.length ? `<ul class="chips use__chips">${piezas.map(chip).join("")}</ul>` : ""}</div>`;
+    })
     .join("");
 
   /* ---------- Fotos reales ---------- */

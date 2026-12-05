@@ -150,11 +150,11 @@ p { text-wrap: pretty; } /* evita una palabra sola en la última línea */
 .nw { white-space: nowrap; }
 .hero__sub { color: var(--muted); font-size: clamp(1rem, 1.6vw, 1.2rem); max-width: 56ch; margin: 0 0 28px; }
 .hero__cta { display: flex; flex-wrap: wrap; gap: 12px; margin: 28px 0; }
-.hero__chips { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
-.hero__chips a { display: block; font: 500 .8rem/1 var(--mono); padding: .55em .8em; border: 1px solid var(--line-2); border-radius: 8px; color: var(--muted); background: rgba(255,255,255,.03); text-decoration: none; transition: color .2s, border-color .2s, background-color .2s; }
-@media (hover: hover) and (pointer: fine) { .hero__chips a:hover { color: var(--cyan); border-color: rgba(0,229,255,.4); background: rgba(0,229,255,.06); } }
-.hero__chips a:active { opacity: .6; }
-.hero__chips .is-peri a { border-style: dashed; } /* periféricos: se distinguen de las piezas de la torre */
+.chips { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.chips a { display: block; font: 500 .8rem/1 var(--mono); padding: .55em .8em; border: 1px solid var(--line-2); border-radius: 8px; color: var(--muted); background: rgba(255,255,255,.03); text-decoration: none; transition: color .2s, border-color .2s, background-color .2s; }
+@media (hover: hover) and (pointer: fine) { .chips a:hover { color: var(--cyan); border-color: rgba(0,229,255,.4); background: rgba(0,229,255,.06); } }
+.chips a:active { opacity: .6; }
+.chips .is-peri a { border-style: dashed; } /* periféricos: se distinguen de las piezas de la torre */
 
 .price { display: grid; gap: 6px; justify-items: start; padding: 18px 22px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); width: fit-content; max-width: 100%; }
 .price__label { font: 600 .75rem/1 var(--mono); text-transform: uppercase; letter-spacing: .12em; color: var(--muted); }
@@ -370,6 +370,8 @@ p { text-wrap: pretty; } /* evita una palabra sola en la última línea */
 .use::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--grad); }
 .use h4 { font-size: 1.05rem; margin-bottom: 6px; }
 .use p { margin: 0; color: var(--muted); font-size: .95rem; }
+.use__chips { margin-top: 14px; gap: 6px; }
+.use__chips a { font-size: .72rem; }
 @media (max-width: 900px) { .perf { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 560px) {
   .perf__bars { padding: 18px 14px; --lw: 1fr; }
