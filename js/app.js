@@ -116,7 +116,8 @@
     n.style.setProperty("--i", i);
     n.innerHTML = `<span class="node__icon">${ICON[c.id] || ""}</span>
       <span class="node__txt"><small>${esc(c.categoria)}</small><strong>${esc(c.corto)}</strong></span>`;
-    n.addEventListener("click", () => openModal(c));
+    n.setAttribute("aria-label", `Ir a ${c.nombre}`);
+    n.addEventListener("click", () => irAPieza(c.id));
     stage.appendChild(n);
     const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
     lines.appendChild(line);
@@ -125,9 +126,9 @@
   const cpu = D.componentes.find((c) => c.id === "cpu");
   // Con movimiento reducido el build ya aparece desarmado: no hay nada que deslizar
   const etiquetaBuild = $("#build .eyebrow"), etiquetaOriginal = etiquetaBuild.textContent;
-  const ponerEtiqueta = () => (etiquetaBuild.textContent = reduceMotion ? "Toca una pieza para ver su ficha" : etiquetaOriginal);
+  const ponerEtiqueta = () => (etiquetaBuild.textContent = reduceMotion ? "Toca una pieza para ir a ella" : etiquetaOriginal);
   ponerEtiqueta();
-  $("#explodeCore").addEventListener("click", () => openModal(cpu));
+  $("#explodeCore").addEventListener("click", () => irAPieza(cpu.id));
 
   let geo = null;
   const layout = () => {
@@ -245,14 +246,12 @@
     if (b) openModal(todos.find((c) => c.id === b.dataset.open));
   });
 
-  // Chips del hero: desplaza hasta la tarjeta y la resalta un momento al llegar
-  $("#heroChips").addEventListener("click", (e) => {
-    const a = e.target.closest("[data-ir]");
-    if (!a) return;
-    const tarjeta = document.getElementById(`pieza-${a.dataset.ir}`);
-    if (!tarjeta) return;
-    e.preventDefault();
-    history.replaceState(null, "", `#pieza-${a.dataset.ir}`);
+  // Lleva a la tarjeta de una pieza en "Componentes" y la resalta un momento al llegar
+  // (la usan los chips del hero y los nodos del build)
+  function irAPieza(id) {
+    const tarjeta = document.getElementById(`pieza-${id}`);
+    if (!tarjeta) return false;
+    history.replaceState(null, "", `#pieza-${id}`);
     // Centrada si cabe en pantalla; si no, desde arriba (debajo de la barra)
     const cabe = tarjeta.offsetHeight + 100 < innerHeight;
     tarjeta.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: cabe ? "center" : "start" });
@@ -269,6 +268,12 @@
       addEventListener("scrollend", resalta, { once: true });
       setTimeout(resalta, 1500); // por si no hubo desplazamiento (ya estaba en pantalla)
     } else resalta();
+    return true;
+  }
+
+  $("#heroChips").addEventListener("click", (e) => {
+    const a = e.target.closest("[data-ir]");
+    if (a && irAPieza(a.dataset.ir)) e.preventDefault();
   });
 
   {
