@@ -154,6 +154,7 @@ p { text-wrap: pretty; } /* evita una palabra sola en la última línea */
 .hero__chips a { display: block; font: 500 .8rem/1 var(--mono); padding: .55em .8em; border: 1px solid var(--line-2); border-radius: 8px; color: var(--muted); background: rgba(255,255,255,.03); text-decoration: none; transition: color .2s, border-color .2s, background-color .2s; }
 @media (hover: hover) and (pointer: fine) { .hero__chips a:hover { color: var(--cyan); border-color: rgba(0,229,255,.4); background: rgba(0,229,255,.06); } }
 .hero__chips a:active { opacity: .6; }
+.hero__chips .is-peri a { border-style: dashed; } /* periféricos: se distinguen de las piezas de la torre */
 
 .price { display: grid; gap: 6px; justify-items: start; padding: 18px 22px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); width: fit-content; max-width: 100%; }
 .price__label { font: 600 .75rem/1 var(--mono); text-transform: uppercase; letter-spacing: .12em; color: var(--muted); }
