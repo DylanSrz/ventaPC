@@ -80,7 +80,10 @@
          <span class="price__ref">Precio de venta: consúltalo por WhatsApp</span>
        </div>`;
 
-  $("#heroChips").innerHTML = D.componentes.map((c) => `<li>${esc(c.corto)}</li>`).join("");
+  // Cada chip lleva a la tarjeta de su pieza en "Componentes"
+  $("#heroChips").innerHTML = D.componentes
+    .map((c) => `<li><a href="#pieza-${c.id}" data-ir="${c.id}" aria-label="Ver ${esc(c.nombre)}">${esc(c.corto)}</a></li>`)
+    .join("");
 
   // Parallax de la torre
   const tower = $("#tower");
@@ -113,7 +116,8 @@
     n.style.setProperty("--i", i);
     n.innerHTML = `<span class="node__icon">${ICON[c.id] || ""}</span>
       <span class="node__txt"><small>${esc(c.categoria)}</small><strong>${esc(c.corto)}</strong></span>`;
-    n.addEventListener("click", () => openModal(c));
+    n.setAttribute("aria-label", `Ir a ${c.nombre}`);
+    n.addEventListener("click", () => irAPieza(c.id));
     stage.appendChild(n);
     const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
     lines.appendChild(line);
@@ -122,9 +126,9 @@
   const cpu = D.componentes.find((c) => c.id === "cpu");
   // Con movimiento reducido el build ya aparece desarmado: no hay nada que deslizar
   const etiquetaBuild = $("#build .eyebrow"), etiquetaOriginal = etiquetaBuild.textContent;
-  const ponerEtiqueta = () => (etiquetaBuild.textContent = reduceMotion ? "Toca una pieza para ver su ficha" : etiquetaOriginal);
+  const ponerEtiqueta = () => (etiquetaBuild.textContent = reduceMotion ? "Toca una pieza para ir a ella" : etiquetaOriginal);
   ponerEtiqueta();
-  $("#explodeCore").addEventListener("click", () => openModal(cpu));
+  $("#explodeCore").addEventListener("click", () => irAPieza(cpu.id));
 
   let geo = null;
   const layout = () => {
@@ -215,7 +219,7 @@
 
   /* ---------- Tarjetas holográficas ---------- */
   const card = (c, i) => `
-    <article class="card reveal ${c.vendido ? "is-sold" : ""}" data-id="${c.id}">
+    <article class="card reveal ${c.vendido ? "is-sold" : ""}" id="pieza-${c.id}" data-id="${c.id}">
       <div class="card__inner">
         <div class="card__holo"></div>
         ${visual(c, "card__visual")}
@@ -240,6 +244,36 @@
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-open]");
     if (b) openModal(todos.find((c) => c.id === b.dataset.open));
+  });
+
+  // Lleva a la tarjeta de una pieza en "Componentes" y la resalta un momento al llegar
+  // (la usan los chips del hero y los nodos del build)
+  function irAPieza(id) {
+    const tarjeta = document.getElementById(`pieza-${id}`);
+    if (!tarjeta) return false;
+    history.replaceState(null, "", `#pieza-${id}`);
+    // Centrada si cabe en pantalla; si no, desde arriba (debajo de la barra)
+    const cabe = tarjeta.offsetHeight + 100 < innerHeight;
+    tarjeta.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: cabe ? "center" : "start" });
+    tarjeta.querySelector("[data-open]")?.focus({ preventScroll: true });
+    let listo = false;
+    const resalta = () => {
+      if (listo) return;
+      listo = true;
+      removeEventListener("scrollend", resalta);
+      tarjeta.classList.add("in", "is-target");
+      setTimeout(() => tarjeta.classList.remove("is-target"), 1600);
+    };
+    if ("onscrollend" in window && !reduceMotion) {
+      addEventListener("scrollend", resalta, { once: true });
+      setTimeout(resalta, 1500); // por si no hubo desplazamiento (ya estaba en pantalla)
+    } else resalta();
+    return true;
+  }
+
+  $("#heroChips").addEventListener("click", (e) => {
+    const a = e.target.closest("[data-ir]");
+    if (a && irAPieza(a.dataset.ir)) e.preventDefault();
   });
 
   {

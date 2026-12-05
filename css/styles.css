@@ -151,7 +151,9 @@ p { text-wrap: pretty; } /* evita una palabra sola en la última línea */
 .hero__sub { color: var(--muted); font-size: clamp(1rem, 1.6vw, 1.2rem); max-width: 56ch; margin: 0 0 28px; }
 .hero__cta { display: flex; flex-wrap: wrap; gap: 12px; margin: 28px 0; }
 .hero__chips { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
-.hero__chips li { font: 500 .8rem/1 var(--mono); padding: .55em .8em; border: 1px solid var(--line-2); border-radius: 8px; color: var(--muted); background: rgba(255,255,255,.03); }
+.hero__chips a { display: block; font: 500 .8rem/1 var(--mono); padding: .55em .8em; border: 1px solid var(--line-2); border-radius: 8px; color: var(--muted); background: rgba(255,255,255,.03); text-decoration: none; transition: color .2s, border-color .2s, background-color .2s; }
+@media (hover: hover) and (pointer: fine) { .hero__chips a:hover { color: var(--cyan); border-color: rgba(0,229,255,.4); background: rgba(0,229,255,.06); } }
+.hero__chips a:active { opacity: .6; }
 
 .price { display: grid; gap: 6px; justify-items: start; padding: 18px 22px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); width: fit-content; max-width: 100%; }
 .price__label { font: 600 .75rem/1 var(--mono); text-transform: uppercase; letter-spacing: .12em; color: var(--muted); }
@@ -290,7 +292,7 @@ p { text-wrap: pretty; } /* evita una palabra sola en la última línea */
 
 /* TARJETAS HOLOGRÁFICAS */
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 22px; }
-.card { perspective: 1000px; }
+.card { perspective: 1000px; scroll-margin-top: 80px; }
 .card__inner {
   --rx: var(--grx, 0deg); --ry: var(--gry, 0deg); --mx: var(--gmx, 50%); --my: var(--gmy, 30%);
   position: relative; height: 100%; border-radius: var(--radius); overflow: hidden;
@@ -310,6 +312,8 @@ p { text-wrap: pretty; } /* evita una palabra sola en la última línea */
   background-position: 0 0, var(--mx) var(--my);
 }
 .card.is-hover .card__holo { opacity: .8; }
+/* Tarjeta a la que se llegó desde un chip del hero */
+.card.is-target .card__inner { border-color: rgba(0,229,255,.7); box-shadow: 0 0 0 2px rgba(0,229,255,.35), 0 30px 60px -20px rgba(124,92,255,.55); }
 .card__visual { height: 210px; }
 .card__body { padding: 20px; display: flex; flex-direction: column; gap: 14px; flex: 1; }
 .card__body h3 { font-size: 1.15rem; }
