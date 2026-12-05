@@ -262,7 +262,11 @@ p { text-wrap: pretty; } /* evita una palabra sola en la última línea */
 
 /* STATS */
 .stats { display: grid; grid-template-columns: repeat(6, 1fr); gap: 1px; max-width: 1280px; margin: 40px auto 0; padding: 0 var(--gutter); }
-.stat { padding: 26px 18px; text-align: center; background: var(--surface); border: 1px solid var(--line); display: grid; gap: 4px; }
+.stat { padding: 26px 18px; text-align: center; background: var(--surface); border: 1px solid var(--line); display: grid; gap: 4px; color: inherit; text-decoration: none; }
+/* Cada estadística lleva a la tarjeta de su pieza: la transición de aparición y la del toque van juntas */
+.stat.reveal { transition: opacity .7s ease var(--d, 0ms), transform .7s var(--ease-out) var(--d, 0ms), background-color .2s, border-color .2s; }
+@media (hover: hover) and (pointer: fine) { .stat:hover { background: rgba(0,229,255,.06); border-color: rgba(0,229,255,.35); } }
+.stat:active { background: rgba(255,255,255,.07); }
 .stat:first-child { border-radius: var(--radius) 0 0 var(--radius); }
 .stat:last-child { border-radius: 0 var(--radius) var(--radius) 0; }
 .stat strong { font-size: clamp(1.8rem, 3.4vw, 2.6rem); font-weight: 700; background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; font-variant-numeric: tabular-nums; letter-spacing: -.025em; line-height: 1.1; }
