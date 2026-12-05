@@ -272,7 +272,8 @@
     return true;
   }
 
-  $("#heroChips").addEventListener("click", (e) => {
+  // Chips del hero y líneas del recibo
+  document.addEventListener("click", (e) => {
     const a = e.target.closest("[data-ir]");
     if (a && irAPieza(a.dataset.ir)) e.preventDefault();
   });
@@ -490,10 +491,12 @@
   }
 
   /* ---------- Recibo de precio ---------- */
+  // El nombre de cada pieza lleva a su tarjeta (toda la línea es zona de toque)
+  const nombreLinea = (c) => `<a class="receipt__link" href="#pieza-${c.id}" data-ir="${c.id}">${esc(titulo(c))}</a>`;
   const linea = (c) =>
     enCombo.has(c.id)
-      ? `<li class="has-ref ${c.vendido ? "is-sold" : ""}"><div class="receipt__row"><span>${esc(titulo(c))}</span><i></i><b>${fmt(enCombo.get(c.id))}</b></div><small class="receipt__was">Ref. <s>${fmt(ref(c))}</s></small></li>`
-      : `<li class="${c.vendido ? "is-sold" : ""}"><span>${esc(titulo(c))}</span><i></i><b>${c.precioReferencia ? fmt(ref(c)) : "Incluido"}</b></li>`;
+      ? `<li class="has-ref ${c.vendido ? "is-sold" : ""}"><div class="receipt__row">${nombreLinea(c)}<i></i><b>${fmt(enCombo.get(c.id))}</b></div><small class="receipt__was">Ref. <s>${fmt(ref(c))}</s></small></li>`
+      : `<li class="${c.vendido ? "is-sold" : ""}">${nombreLinea(c)}<i></i><b>${c.precioReferencia ? fmt(ref(c)) : "Incluido"}</b></li>`;
   const barcode = Array.from({ length: 48 }, (_, i) => `<i style="width:${1 + ((i * 7) % 4)}px"></i>`).join("");
   $("#receipt").innerHTML = `
     <div class="receipt__paper">
