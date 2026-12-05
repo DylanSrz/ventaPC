@@ -80,7 +80,10 @@
          <span class="price__ref">Precio de venta: consúltalo por WhatsApp</span>
        </div>`;
 
-  $("#heroChips").innerHTML = D.componentes.map((c) => `<li>${esc(c.corto)}</li>`).join("");
+  // Cada chip lleva a la tarjeta de su pieza en "Componentes"
+  $("#heroChips").innerHTML = D.componentes
+    .map((c) => `<li><a href="#pieza-${c.id}" data-ir="${c.id}" aria-label="Ver ${esc(c.nombre)}">${esc(c.corto)}</a></li>`)
+    .join("");
 
   // Parallax de la torre
   const tower = $("#tower");
@@ -215,7 +218,7 @@
 
   /* ---------- Tarjetas holográficas ---------- */
   const card = (c, i) => `
-    <article class="card reveal ${c.vendido ? "is-sold" : ""}" data-id="${c.id}">
+    <article class="card reveal ${c.vendido ? "is-sold" : ""}" id="pieza-${c.id}" data-id="${c.id}">
       <div class="card__inner">
         <div class="card__holo"></div>
         ${visual(c, "card__visual")}
@@ -240,6 +243,32 @@
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-open]");
     if (b) openModal(todos.find((c) => c.id === b.dataset.open));
+  });
+
+  // Chips del hero: desplaza hasta la tarjeta y la resalta un momento al llegar
+  $("#heroChips").addEventListener("click", (e) => {
+    const a = e.target.closest("[data-ir]");
+    if (!a) return;
+    const tarjeta = document.getElementById(`pieza-${a.dataset.ir}`);
+    if (!tarjeta) return;
+    e.preventDefault();
+    history.replaceState(null, "", `#pieza-${a.dataset.ir}`);
+    // Centrada si cabe en pantalla; si no, desde arriba (debajo de la barra)
+    const cabe = tarjeta.offsetHeight + 100 < innerHeight;
+    tarjeta.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: cabe ? "center" : "start" });
+    tarjeta.querySelector("[data-open]")?.focus({ preventScroll: true });
+    let listo = false;
+    const resalta = () => {
+      if (listo) return;
+      listo = true;
+      removeEventListener("scrollend", resalta);
+      tarjeta.classList.add("in", "is-target");
+      setTimeout(() => tarjeta.classList.remove("is-target"), 1600);
+    };
+    if ("onscrollend" in window && !reduceMotion) {
+      addEventListener("scrollend", resalta, { once: true });
+      setTimeout(resalta, 1500); // por si no hubo desplazamiento (ya estaba en pantalla)
+    } else resalta();
   });
 
   {
