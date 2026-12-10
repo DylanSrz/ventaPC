@@ -17,27 +17,38 @@
   const todos = [...D.componentes, ...D.perifericos];
   const ref = (c) => (c.precioReferencia || 0) * (c.cantidad || 1);
   const titulo = (c) => (c.cantidad > 1 ? `${c.cantidad}× ` : "") + c.nombre;
-  const totalRef = todos.reduce((s, c) => s + ref(c), 0);
-  const precio = C.precioVenta;
-  const ahorro = precio ? Math.max(0, totalRef - precio) : 0;
-  const ahorroPct = precio && totalRef ? Math.round((ahorro / totalRef) * 100) : 0;
+  const esPeri = (c) => D.perifericos.includes(c);
+  // La torre se vende completa; cada periférico, por separado
+  const vendida = (c) => !!c.vendido || (!esPeri(c) && !!C.torreVendida);
+  const torreRef = D.componentes.reduce((s, c) => s + ref(c), 0);
+  const precio = C.precioTorre;
+  const ahorro = precio ? Math.max(0, torreRef - precio) : 0;
+  const ahorroPct = precio && torreRef ? Math.round((ahorro / torreRef) * 100) : 0;
+  const periDisponibles = D.perifericos.filter((c) => c.precioVenta && !c.vendido);
+  const periDesde = periDisponibles.length ? Math.min(...periDisponibles.map((c) => c.precioVenta)) : 0;
+  const cu = (c) => (c.cantidad > 1 ? " c/u" : "");
 
-  // Precio de cada pieza dentro del combo: el mismo descuento para todas, proporcional a su
+  // Precio de cada pieza dentro de la torre: el mismo descuento para todas, proporcional a su
   // valor de referencia. Se redondea a centenas repartiendo el sobrante para que la suma dé
-  // exactamente el precio de venta.
-  const enCombo = new Map();
-  if (precio && totalRef) {
-    const con = todos.filter((c) => ref(c) > 0);
-    const partes = con.map((c) => ({ c, x: (ref(c) * precio) / totalRef / 100 }));
+  // exactamente el precio de la torre.
+  const enTorre = new Map();
+  if (precio && torreRef) {
+    const con = D.componentes.filter((c) => ref(c) > 0);
+    const partes = con.map((c) => ({ c, x: (ref(c) * precio) / torreRef / 100 }));
     let sobra = Math.round(precio / 100) - partes.reduce((s, p) => s + Math.floor(p.x), 0);
     [...partes].sort((a, b) => (b.x % 1) - (a.x % 1)).forEach((p) => (p.extra = sobra-- > 0 ? 1 : 0));
-    partes.forEach((p) => enCombo.set(p.c.id, (Math.floor(p.x) + p.extra) * 100));
+    partes.forEach((p) => enTorre.set(p.c.id, (Math.floor(p.x) + p.extra) * 100));
   }
-  // Bloque de precio de una pieza: precio en el combo y, debajo, la referencia tachada
-  const precioPieza = (c, etiquetaRef) =>
-    enCombo.has(c.id)
-      ? `<small>En el combo${c.cantidad > 1 ? ` · ${c.cantidad} unidades` : ""}</small>${fmt(enCombo.get(c.id))}<span class="card__ref">${etiquetaRef} <s>${fmt(ref(c))}</s></span>`
-      : null;
+  // Bloque de precio de una pieza, con la referencia tachada debajo:
+  // las de la torre muestran su parte del precio de la torre; los periféricos, su precio de venta
+  const precioPieza = (c, etiquetaRef) => {
+    if (esPeri(c) && c.precioVenta) {
+      const nota = c.cantidad > 1 ? ` · c/u · ${c.cantidad} disponibles` : "";
+      return `<small>Precio${nota}</small>${fmt(c.precioVenta)}<span class="card__ref">${etiquetaRef} <s>${fmt(c.precioReferencia)}</s>${cu(c)}</span>`;
+    }
+    if (enTorre.has(c.id)) return `<small>En la torre</small>${fmt(enTorre.get(c.id))}<span class="card__ref">${etiquetaRef} <s>${fmt(ref(c))}</s></span>`;
+    return null;
+  };
 
   /* ---------- Toast ---------- */
   const toast = (msg) => {
@@ -52,6 +63,10 @@
   const waValido = /^\d{8,15}$/.test(C.whatsapp || "");
   const waLink = (extra = "") =>
     `https://wa.me/${C.whatsapp}?text=${encodeURIComponent(C.mensajeWhatsapp + (extra ? " " + extra : ""))}`;
+  // Mensaje propio para pedir la torre o un periférico concreto
+  const waPedido = (texto) => `https://wa.me/${C.whatsapp}?text=${encodeURIComponent(`¡Hola! Vi tu página y me interesa: ${texto}. ¿Sigue disponible?`)}`;
+  const waTorre = () => waPedido(`la torre RTX 4060 + i5-12600KF${precio ? ` (${fmt(precio)})` : ""}`);
+  const waPeri = (c) => waPedido(`${c.nombre}${c.precioVenta ? ` (${fmt(c.precioVenta)}${cu(c)})` : ""}`);
   document.querySelectorAll(".js-wa").forEach((a) => {
     if (waValido) a.href = waLink();
     else {
@@ -67,17 +82,28 @@
   document.querySelectorAll("[data-bind]").forEach((el) => (el.textContent = C[el.dataset.bind] || ""));
 
   /* ---------- Hero ---------- */
-  $("#heroPrice").innerHTML = precio
+  const lineaPeri = periDesde
+    ? `<a class="price__peri" href="#perifericos">Monitores y periféricos por separado, desde ${fmt(periDesde)} →</a>`
+    : "";
+  $("#heroPrice").innerHTML = C.torreVendida
     ? `<div class="price">
-         <span class="price__label">Precio del combo completo</span>
+         <span class="price__label">Torre completa</span>
+         <strong class="price__big">Vendida</strong>
+         ${lineaPeri}
+       </div>`
+    : precio
+    ? `<div class="price">
+         <span class="price__label">Precio de la torre completa</span>
          <strong class="price__big">${fmt(precio)}</strong>
-         <span class="price__ref">Valor en piezas: <s>${fmt(totalRef)}</s></span>
+         <span class="price__ref">Valor en piezas nuevas: <s>${fmt(torreRef)}</s></span>
          ${ahorro ? `<span class="save-chip">Ahorras ${fmt(ahorro)} · ${ahorroPct}%</span>` : ""}
+         ${lineaPeri}
        </div>`
     : `<div class="price">
-         <span class="price__label">Valor de referencia de las piezas</span>
-         <strong class="price__big">${fmt(totalRef)}</strong>
+         <span class="price__label">Valor de referencia de la torre</span>
+         <strong class="price__big">${fmt(torreRef)}</strong>
          <span class="price__ref">Precio de venta: consúltalo por WhatsApp</span>
+         ${lineaPeri}
        </div>`;
 
   // Cada chip lleva a la tarjeta de su pieza (los periféricos van con borde punteado)
@@ -220,7 +246,7 @@
 
   /* ---------- Tarjetas holográficas ---------- */
   const card = (c, i) => `
-    <article class="card reveal ${c.vendido ? "is-sold" : ""}" id="pieza-${c.id}" data-id="${c.id}">
+    <article class="card reveal ${vendida(c) ? "is-sold" : ""}" id="pieza-${c.id}" data-id="${c.id}">
       <div class="card__inner">
         <div class="card__holo"></div>
         ${visual(c, "card__visual")}
@@ -229,14 +255,16 @@
           <h3>${esc(titulo(c))}</h3>
           <ul class="card__specs">${c.specs.slice(0, 3).map(([k, v]) => `<li><span>${esc(k)}</span><b>${esc(v)}</b></li>`).join("")}</ul>
           <div class="card__foot">
-            <div class="card__price">${precioPieza(c, "Ref.") || (c.precioReferencia ? `<small>Referencia${c.cantidad > 1 ? ` · ${c.cantidad} unidades` : ""}</small>${fmt(ref(c))}` : `<small>Incluido</small>en el combo`)}</div>
+            <div class="card__price">${precioPieza(c, "Ref.") || (c.precioReferencia ? `<small>Referencia${c.cantidad > 1 ? ` · ${c.cantidad} unidades` : ""}</small>${fmt(ref(c))}` : `<small>Incluido</small>en la torre`)}</div>
             <div class="card__btns">
               <button class="btn btn--sm btn--ghost" type="button" data-open="${c.id}">Ficha</button>
-              <a class="btn btn--sm btn--link" href="${esc(c.link)}" target="_blank" rel="noopener" aria-label="Página oficial de ${esc(c.nombre)}">Oficial ↗</a>
+              ${esPeri(c) && !vendida(c) && waValido
+                ? `<a class="btn btn--sm btn--wa" href="${waPeri(c)}" target="_blank" rel="noopener" aria-label="Lo quiero: ${esc(c.nombre)}">Lo quiero</a>`
+                : `<a class="btn btn--sm btn--link" href="${esc(c.link)}" target="_blank" rel="noopener" aria-label="Página oficial de ${esc(c.nombre)}">Oficial ↗</a>`}
             </div>
           </div>
         </div>
-        ${c.vendido ? `<div class="sold">VENDIDO</div>` : ""}
+        ${vendida(c) ? `<div class="sold">VENDIDO</div>` : ""}
       </div>
     </article>`;
   $("#cardsComponentes").innerHTML = D.componentes.map(card).join("");
@@ -413,10 +441,12 @@
         <table class="spec-table">${c.specs.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join("")}</table>
         ${c.video ? `<button class="yt" type="button" data-yt="${esc(c.video)}" style="background-image:url(https://i.ytimg.com/vi/${esc(c.video)}/hqdefault.jpg)"><span>▶</span><em>Ver video del producto</em></button>` : ""}
         <div class="modal__foot">
-          <div class="card__price">${precioPieza(c, `Precio de referencia${c.cantidad > 1 ? ` (${c.cantidad} × ${fmt(c.precioReferencia)})` : ""}`) || (c.precioReferencia ? `<small>Precio de referencia${c.cantidad > 1 ? ` · ${c.cantidad} × ${fmt(c.precioReferencia)}` : ""}</small>${fmt(ref(c))}` : `<small>Incluido</small>en el combo`)}${c.fuentePrecio ? `<span class="price-src">Fuente: ${esc(c.fuentePrecio)}</span>` : ""}</div>
+          <div class="card__price">${precioPieza(c, esPeri(c) ? "Precio de referencia" : `Precio de referencia${c.cantidad > 1 ? ` (${c.cantidad} × ${fmt(c.precioReferencia)})` : ""}`) || (c.precioReferencia ? `<small>Precio de referencia${c.cantidad > 1 ? ` · ${c.cantidad} × ${fmt(c.precioReferencia)}` : ""}</small>${fmt(ref(c))}` : `<small>Incluido</small>en la torre`)}${c.fuentePrecio ? `<span class="price-src">Fuente: ${esc(c.fuentePrecio)}</span>` : ""}</div>
           <div class="card__btns">
             <a class="btn btn--sm btn--link" href="${esc(c.link)}" target="_blank" rel="noopener">Página oficial ↗</a>
-            ${waValido ? `<a class="btn btn--sm btn--wa" href="${waLink(`(Pregunta sobre: ${c.nombre})`)}" target="_blank" rel="noopener">Preguntar</a>` : ""}
+            ${!waValido || vendida(c) ? ""
+              : esPeri(c) ? `<a class="btn btn--sm btn--wa" href="${waPeri(c)}" target="_blank" rel="noopener">Lo quiero</a>`
+              : `<a class="btn btn--sm btn--wa" href="${waLink(`(Pregunta sobre: ${c.nombre})`)}" target="_blank" rel="noopener">Preguntar</a>`}
           </div>
         </div>
       </div>`;
@@ -497,37 +527,51 @@
   /* ---------- Recibo de precio ---------- */
   // El nombre de cada pieza lleva a su tarjeta (toda la línea es zona de toque)
   const nombreLinea = (c) => `<a class="receipt__link" href="#pieza-${c.id}" data-ir="${c.id}">${esc(titulo(c))}</a>`;
-  const linea = (c) =>
-    enCombo.has(c.id)
-      ? `<li class="has-ref ${c.vendido ? "is-sold" : ""}"><div class="receipt__row">${nombreLinea(c)}<i></i><b>${fmt(enCombo.get(c.id))}</b></div><small class="receipt__was">Ref. <s>${fmt(ref(c))}</s></small></li>`
-      : `<li class="${c.vendido ? "is-sold" : ""}">${nombreLinea(c)}<i></i><b>${c.precioReferencia ? fmt(ref(c)) : "Incluido"}</b></li>`;
+  // Torre: la parte de cada pieza en el precio de la torre. Periféricos: su precio por separado
+  const linea = (c) => {
+    const valor = esPeri(c) ? (c.precioVenta ? { p: c.precioVenta, r: c.precioReferencia } : null)
+      : enTorre.has(c.id) ? { p: enTorre.get(c.id), r: ref(c) } : null;
+    return valor
+      ? `<li class="has-ref ${vendida(c) ? "is-sold" : ""}"><div class="receipt__row">${nombreLinea(c)}<i></i><b>${fmt(valor.p)}${esPeri(c) ? cu(c) : ""}</b></div><small class="receipt__was">Ref. <s>${fmt(valor.r)}</s>${esPeri(c) ? cu(c) : ""}</small></li>`
+      : `<li class="${vendida(c) ? "is-sold" : ""}">${nombreLinea(c)}<i></i><b>${c.precioReferencia ? fmt(ref(c)) : "Incluido"}</b></li>`;
+  };
   const barcode = Array.from({ length: 48 }, (_, i) => `<i style="width:${1 + ((i * 7) % 4)}px"></i>`).join("");
   $("#receipt").innerHTML = `
     <div class="receipt__paper">
       <header><strong>VENTA·PC</strong><span class="mono">${new Date().toLocaleDateString("es-CO")} · ${esc(C.ubicacion || "")}</span></header>
-      <p class="receipt__sec">Torre</p>
+      <p class="receipt__sec">Torre · se vende completa</p>
       <ul>${D.componentes.map(linea).join("")}</ul>
-      <p class="receipt__sec">Periféricos</p>
-      <ul>${D.perifericos.map(linea).join("")}</ul>
-      <div class="receipt__tot"><span>Valor de referencia</span><b class="${precio ? "strike" : ""}">${fmt(totalRef)}</b></div>
-      ${precio
+      <div class="receipt__tot"><span>Valor de referencia</span><b class="${precio ? "strike" : ""}">${fmt(torreRef)}</b></div>
+      ${C.torreVendida
+        ? `<div class="receipt__tot receipt__tot--big"><span>Torre completa</span><b>Vendida</b></div>`
+        : precio
         ? `${ahorro ? `<div class="receipt__tot receipt__tot--save"><span>Descuento (${ahorroPct}%)</span><b>−${fmt(ahorro)}</b></div>` : ""}
-           <div class="receipt__tot receipt__tot--big"><span>Total a pagar</span><b>${fmt(precio)}</b></div>`
-        : `<div class="receipt__tot receipt__tot--big"><span>Precio de venta</span><b>Consultar</b></div>`}
+           <div class="receipt__tot receipt__tot--big"><span>Torre completa</span><b>${fmt(precio)}</b></div>`
+        : `<div class="receipt__tot receipt__tot--big"><span>Torre completa</span><b>Consultar</b></div>`}
+      <p class="receipt__sec receipt__sec--gap">Periféricos · por separado</p>
+      <ul>${D.perifericos.map(linea).join("")}</ul>
       ${C.notaPrecios ? `<p class="receipt__note">* ${esc(C.notaPrecios)}</p>` : ""}
       <div class="barcode">${barcode}</div>
     </div>`;
 
-  const incluidos = todos.filter((c) => !c.precioReferencia).map((c) => c.categoria.toLowerCase()).join(", ").replace(/, ([^,]*)$/, " y $1");
-  $("#deal").innerHTML = precio
+  const waAttrs = (href) => (waValido ? `href="${href}" target="_blank" rel="noopener"` : `href="#contacto"`);
+  const bloquePeri = periDesde
+    ? `<p class="muted small">¿Solo necesitas un monitor, el micrófono o la cámara? Los periféricos se venden por separado, desde <b>${fmt(periDesde)}</b>.</p>
+       <a class="btn btn--ghost" href="#perifericos">Ver periféricos</a>`
+    : "";
+  $("#deal").innerHTML = C.torreVendida
+    ? `<div class="ring ring--idle reveal" style="--pct:100"><div><strong>${periDisponibles.length}</strong><span>disponibles</span></div></div>
+       <p>La torre ya se vendió.</p>
+       ${bloquePeri}`
+    : precio
     ? `<div class="ring reveal" style="--pct:${ahorroPct}"><div><strong>${ahorroPct}%</strong><span>de ahorro</span></div></div>
-       <p>${incluidos ? "Solo las piezas con precio de referencia ya suman" : "El valor de referencia de todo el combo es"} <b>${fmt(totalRef)}</b>. Te llevas todo, armado y listo, por <b class="grad">${fmt(precio)}</b>.</p>
-       ${incluidos ? `<p class="muted small">Además van incluidos sin costo adicional: ${esc(incluidos)}.</p>` : ""}
-       <a class="btn btn--wa js-wa-deal" href="${waValido ? waLink() : "#contacto"}" ${waValido ? 'target="_blank" rel="noopener"' : ""}>Lo quiero</a>`
-    : `<div class="ring ring--idle reveal" style="--pct:100"><div><strong>${D.componentes.length + D.perifericos.length}</strong><span>piezas</span></div></div>
-       <p>${incluidos ? "Las piezas con precio de referencia suman" : "El valor de referencia de todo el combo es"} <b>${fmt(totalRef)}</b>.</p>
-       ${incluidos ? `<p class="muted small">Además van incluidos: ${esc(incluidos)}.</p>` : ""}
-       <a class="btn btn--wa" href="${waValido ? waLink() : "#contacto"}" ${waValido ? 'target="_blank" rel="noopener"' : ""}>Consultar precio</a>`;
+       <p>Las ${D.componentes.length} piezas de la torre nuevas suman <b>${fmt(torreRef)}</b>. Te llevas la torre armada y lista por <b class="grad">${fmt(precio)}</b>.</p>
+       <a class="btn btn--wa" ${waAttrs(waTorre())}>Quiero la torre</a>
+       ${bloquePeri}`
+    : `<div class="ring ring--idle reveal" style="--pct:100"><div><strong>${D.componentes.length}</strong><span>piezas</span></div></div>
+       <p>Las piezas de la torre nuevas suman <b>${fmt(torreRef)}</b>.</p>
+       <a class="btn btn--wa" ${waAttrs(waTorre())}>Consultar precio de la torre</a>
+       ${bloquePeri}`;
 
   /* ---------- Datos de la venta ---------- */
   const facts = [
@@ -535,7 +579,7 @@
     ["Garantía", C.garantia],
     ["Ubicación", C.ubicacion],
     ["Entrega", C.entrega],
-    ["Venta por partes", C.ventaPorPartes ? "Sí, pregunta por la pieza que te interesa" : "Solo el combo completo"],
+    ["Cómo se vende", "Torre completa · periféricos por separado"],
   ].filter(([, v]) => v);
   $("#facts").innerHTML = facts.map(([k, v]) => `<li><small>${esc(k)}</small><b>${esc(v)}</b></li>`).join("");
 

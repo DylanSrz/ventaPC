@@ -9,7 +9,8 @@ Landing page para vender mi PC gamer completo (torre y periféricos). Está hech
 ## ✨ Qué hace
 
 - **Un solo archivo de datos:** precios, componentes y textos viven en `js/data.js`, y la página se arma desde ahí.
-- **Ahorro calculado:** suma los precios de referencia y muestra cuánto se ahorra frente al precio de venta.
+- **Torre completa y periféricos por separado:** la torre tiene un precio y cada periférico el suyo, con su propio botón de WhatsApp.
+- **Ahorro calculado:** suma los precios de referencia de la torre y muestra cuánto se ahorra frente a su precio.
 - **Ficha por componente** con especificaciones y galería de imágenes.
 - **Botón a WhatsApp** con un mensaje ya escrito.
 - **Vista previa al compartir** con una imagen Open Graph propia.
@@ -36,14 +37,16 @@ Todo está en **`js/data.js`**:
 | Qué | Dónde |
 | --- | --- |
 | Número de WhatsApp | `config.whatsapp` (ej. `573001234567`, sin `+` ni espacios) |
-| Precio de venta del combo | `config.precioVenta` (ej. `7500000`). Con `null` se muestra "Consultar" |
+| Precio de la torre completa | `config.precioTorre` (ej. `5880000`). Con `null` se muestra "Consultar" |
+| Marcar la torre como vendida | `config.torreVendida: true` |
+| Precio de cada periférico | `precioVenta` de cada periférico (por unidad; los monitores son "c/u") |
 | Ciudad / forma de entrega | `config.ubicacion`, `config.entrega` |
-| Vender por partes | `config.ventaPorPartes: true` |
 | Precio de referencia de cada pieza | `precioReferencia` de cada componente |
-| Marcar una pieza como vendida | `vendido: true` en ese componente |
+| Marcar un periférico como vendido | `vendido: true` en ese periférico |
+| Unidades disponibles (ej. si vendes un monitor) | `cantidad` de ese periférico |
 | FPS por juego | lista `rendimiento` |
 
-El ahorro (valor y %) se calcula solo: suma de los precios de referencia menos el precio de venta.
+El ahorro (valor y %) se calcula solo: suma de los precios de referencia de la torre menos su precio.
 
 ## Imágenes
 

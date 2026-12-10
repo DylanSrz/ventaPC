@@ -160,6 +160,9 @@ p { text-wrap: pretty; } /* evita una palabra sola en la última línea */
 .price__label { font: 600 .75rem/1 var(--mono); text-transform: uppercase; letter-spacing: .12em; color: var(--muted); }
 .price__big { font-size: clamp(2.2rem, 5vw, 3.2rem); font-weight: 700; letter-spacing: -.03em; line-height: 1.05; font-variant-numeric: tabular-nums; }
 .price__ref { color: var(--muted); }
+.price__peri { margin-top: 6px; color: var(--cyan); font-weight: 600; font-size: .95rem; text-decoration: none; }
+@media (hover: hover) and (pointer: fine) { .price__peri:hover { text-decoration: underline; text-underline-offset: 3px; } }
+.price__peri:active { opacity: .6; }
 .save-chip { margin-top: 4px; padding: .45em .8em; border-radius: 999px; font-weight: 700; font-size: .9rem; color: #03170a; background: linear-gradient(90deg, var(--wa), var(--cyan)); }
 
 /* Torre CSS 3D */
@@ -412,6 +415,7 @@ p { text-wrap: pretty; } /* evita una palabra sola en la última línea */
 .receipt__paper header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; border-bottom: 2px dashed #bbb; padding-bottom: 14px; margin-bottom: 8px; flex-wrap: wrap; }
 .receipt__paper header strong { font-size: 1.2rem; letter-spacing: .12em; }
 .receipt__paper header span { color: #666; font-size: .75rem; }
+.receipt__sec--gap { margin-top: 22px !important; }
 .receipt__sec { margin: 14px 0 6px; font-weight: 600; font-size: .72rem; letter-spacing: .15em; text-transform: uppercase; color: #777; }
 .receipt__paper ul { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
 .receipt__paper li { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
