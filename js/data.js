@@ -6,8 +6,10 @@
  *  - Imágenes: pon el archivo en img/productos/ con el nombre indicado
  *    en "imagen". Si no existe, se muestra un ícono en su lugar.
  *    "galeria" son fotos extra que se ven en la ficha del producto.
- *  - Para marcar algo como vendido: vendido: true
- *  - cantidad: 2 multiplica el precio de referencia (ej. dos monitores)
+ *  - La torre (componentes) se vende completa por config.precioTorre.
+ *    Cada periférico se vende por separado por su "precioVenta" (precio por unidad).
+ *  - Para marcar un periférico como vendido: vendido: true. Para la torre: config.torreVendida: true
+ *  - cantidad: unidades disponibles (ej. dos monitores). Si vendes uno, cámbialo a 1.
  *  - precioReferencia: valor de referencia de la pieza nueva (lo define el vendedor).
  *    Opcional: fuentePrecio muestra de dónde salió el precio en la ficha.
  */
@@ -17,11 +19,10 @@ window.VENTA = {
     whatsapp: "573207131117",
     mensajeWhatsapp: "¡Hola! Vi tu PC gamer en la página y me interesa. ¿Sigue disponible?",
 
-    // Precio al que vendes TODO el combo. null = aún no definido ("Consultar precio")
-    precioVenta: 7990000,
-
-    // ¿Aceptas vender piezas por separado?
-    ventaPorPartes: false,
+    // Precio de la torre completa (las 8 piezas, armada). null = aún no definido ("Consultar precio")
+    precioTorre: 5880000,
+    // true cuando la torre ya se vendió (los periféricos siguen a la venta)
+    torreVendida: false,
 
     ubicacion: "Barranquilla, Colombia",
     entrega: "Entrega presencial en Barranquilla",
@@ -203,6 +204,7 @@ window.VENTA = {
       nombre: "LG UltraGear 24GQ50F-B",
       cantidad: 2,
       corto: "2× 24\" 165 Hz",
+      precioVenta: 410000,
       precioReferencia: 690800,
       imagen: "img/productos/monitor.webp",
       galeria: ["img/productos/monitor-2.webp", "img/productos/monitor-3.webp", "img/productos/monitor-4.webp"],
@@ -221,6 +223,7 @@ window.VENTA = {
       categoria: "Soporte de monitor",
       nombre: "HUANUO Soporte doble para monitor",
       corto: "Brazo doble",
+      precioVenta: 240000,
       precioReferencia: 410400,
       imagen: "img/productos/soporte.webp",
       galeria: ["img/productos/soporte-2.webp", "img/productos/soporte-3.webp", "img/productos/soporte-4.webp", "img/productos/soporte-5.webp"],
@@ -238,6 +241,7 @@ window.VENTA = {
       categoria: "Teclado",
       nombre: "Redragon Horus K619",
       corto: "Mecánico low profile",
+      precioVenta: 200000,
       precioReferencia: 351700,
       imagen: "img/productos/teclado.webp",
       galeria: ["img/productos/teclado-2.webp", "img/productos/teclado-3.webp", "img/productos/teclado-4.webp", "img/productos/teclado-5.webp"],
@@ -256,6 +260,7 @@ window.VENTA = {
       categoria: "Micrófono",
       nombre: "HyperX QuadCast S",
       corto: "QuadCast S",
+      precioVenta: 400000,
       precioReferencia: 691800,
       imagen: "img/productos/mic.webp",
       galeria: ["img/productos/mic-2.webp", "img/productos/mic-3.webp", "img/productos/mic-4.webp", "img/productos/mic-5.webp"],
@@ -273,6 +278,7 @@ window.VENTA = {
       categoria: "Cámara",
       nombre: "Logitech StreamCam",
       corto: "1080p 60 fps",
+      precioVenta: 440000,
       precioReferencia: 745786,
       imagen: "img/productos/cam.webp",
       galeria: ["img/productos/cam-2.webp", "img/productos/cam-3.webp", "img/productos/cam-4.webp", "img/productos/cam-5.webp"],
