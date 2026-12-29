@@ -27,6 +27,11 @@
   const periDisponibles = D.perifericos.filter((c) => c.precioVenta && !c.vendido);
   const periDesde = periDisponibles.length ? Math.min(...periDisponibles.map((c) => c.precioVenta)) : 0;
   const cu = (c) => (c.cantidad > 1 ? " c/u" : "");
+  // Precio especial por todo: solo si la torre y todos los periféricos siguen disponibles
+  const sueltoTodo = (precio || 0) + D.perifericos.reduce((s, c) => s + (c.precioVenta || 0) * (c.cantidad || 1), 0);
+  const todoDisponible = !!precio && !C.torreVendida && D.perifericos.every((c) => c.precioVenta && !c.vendido);
+  const precioTodo = todoDisponible && C.precioTodo && C.precioTodo < sueltoTodo ? C.precioTodo : 0;
+  const ahorroTodo = precioTodo ? sueltoTodo - precioTodo : 0;
 
   // Precio de cada pieza dentro de la torre: el mismo descuento para todas, proporcional a su
   // valor de referencia. Se redondea a centenas repartiendo el sobrante para que la suma dé
@@ -66,7 +71,7 @@
   // Mensaje propio para pedir la torre o un periférico concreto
   const waPedido = (texto) => `https://wa.me/${C.whatsapp}?text=${encodeURIComponent(`¡Hola! Vi tu página y me interesa: ${texto}. ¿Sigue disponible?`)}`;
   const waTorre = () => waPedido(`la torre RTX 4060 + i5-12600KF${precio ? ` (${fmt(precio)})` : ""}`);
-  const waPeri = (c) => waPedido(`${c.nombre}${c.precioVenta ? ` (${fmt(c.precioVenta)}${cu(c)})` : ""}`);
+  const waTodo = () => waPedido(`todo el setup: torre + periféricos (${fmt(precioTodo)})`);
   document.querySelectorAll(".js-wa").forEach((a) => {
     if (waValido) a.href = waLink();
     else {
@@ -82,7 +87,9 @@
   document.querySelectorAll("[data-bind]").forEach((el) => (el.textContent = C[el.dataset.bind] || ""));
 
   /* ---------- Hero ---------- */
-  const lineaPeri = periDesde
+  const lineaPeri = precioTodo
+    ? `<a class="price__peri" href="#precio">Todo el setup con periféricos por ${fmt(precioTodo)} →</a>`
+    : periDesde
     ? `<a class="price__peri" href="#perifericos">Monitores y periféricos por separado, desde ${fmt(periDesde)} →</a>`
     : "";
   $("#heroPrice").innerHTML = C.torreVendida
@@ -244,6 +251,10 @@
     requestAnimationFrame(step);
   };
 
+  /* ---------- Botón "Agregar al pedido" (se sincroniza con el carrito) ---------- */
+  const botonCarrito = (id, nombre) =>
+    `<button class="btn btn--sm btn--cart" type="button" data-cart="${id}" aria-pressed="false" aria-label="Agregar al pedido: ${esc(nombre)}"><span class="btn--cart__add">+ Agregar</span><span class="btn--cart__on">✓ Agregado</span></button>`;
+
   /* ---------- Tarjetas holográficas ---------- */
   const card = (c, i) => `
     <article class="card reveal ${vendida(c) ? "is-sold" : ""}" id="pieza-${c.id}" data-id="${c.id}">
@@ -258,8 +269,8 @@
             <div class="card__price">${precioPieza(c, "Ref.") || (c.precioReferencia ? `<small>Referencia${c.cantidad > 1 ? ` · ${c.cantidad} unidades` : ""}</small>${fmt(ref(c))}` : `<small>Incluido</small>en la torre`)}</div>
             <div class="card__btns">
               <button class="btn btn--sm btn--ghost" type="button" data-open="${c.id}">Ficha</button>
-              ${esPeri(c) && !vendida(c) && waValido
-                ? `<a class="btn btn--sm btn--wa" href="${waPeri(c)}" target="_blank" rel="noopener" aria-label="Lo quiero: ${esc(c.nombre)}">Lo quiero</a>`
+              ${esPeri(c) && !vendida(c) && c.precioVenta
+                ? botonCarrito(c.id, c.nombre)
                 : `<a class="btn btn--sm btn--link" href="${esc(c.link)}" target="_blank" rel="noopener" aria-label="Página oficial de ${esc(c.nombre)}">Oficial ↗</a>`}
             </div>
           </div>
@@ -267,6 +278,8 @@
         ${vendida(c) ? `<div class="sold">VENDIDO</div>` : ""}
       </div>
     </article>`;
+  if (precio && !C.torreVendida)
+    $("#torreCta").innerHTML = `${botonCarrito("torre", "Torre completa")}<span class="muted small">La torre se vende completa: <b>${fmt(precio)}</b></span>`;
   $("#cardsComponentes").innerHTML = D.componentes.map(card).join("");
   $("#cardsPerifericos").innerHTML = D.perifericos.map(card).join("");
 
@@ -445,7 +458,7 @@
           <div class="card__btns">
             <a class="btn btn--sm btn--link" href="${esc(c.link)}" target="_blank" rel="noopener">Página oficial ↗</a>
             ${!waValido || vendida(c) ? ""
-              : esPeri(c) ? `<a class="btn btn--sm btn--wa" href="${waPeri(c)}" target="_blank" rel="noopener">Lo quiero</a>`
+              : esPeri(c) && c.precioVenta ? botonCarrito(c.id, c.nombre)
               : `<a class="btn btn--sm btn--wa" href="${waLink(`(Pregunta sobre: ${c.nombre})`)}" target="_blank" rel="noopener">Preguntar</a>`}
           </div>
         </div>
@@ -550,6 +563,12 @@
         : `<div class="receipt__tot receipt__tot--big"><span>Torre completa</span><b>Consultar</b></div>`}
       <p class="receipt__sec receipt__sec--gap">Periféricos · por separado</p>
       <ul>${D.perifericos.map(linea).join("")}</ul>
+      ${precioTodo
+        ? `<p class="receipt__sec receipt__sec--gap">Todo el setup · torre + periféricos</p>
+           <div class="receipt__tot"><span>Por separado</span><b class="strike">${fmt(sueltoTodo)}</b></div>
+           <div class="receipt__tot receipt__tot--save"><span>Precio especial</span><b>−${fmt(ahorroTodo)}</b></div>
+           <div class="receipt__tot receipt__tot--big"><span>Todo el setup</span><b>${fmt(precioTodo)}</b></div>`
+        : ""}
       ${C.notaPrecios ? `<p class="receipt__note">* ${esc(C.notaPrecios)}</p>` : ""}
       <div class="barcode">${barcode}</div>
     </div>`;
@@ -567,11 +586,233 @@
     ? `<div class="ring reveal" style="--pct:${ahorroPct}"><div><strong>${ahorroPct}%</strong><span>de ahorro</span></div></div>
        <p>Las ${D.componentes.length} piezas de la torre nuevas suman <b>${fmt(torreRef)}</b>. Te llevas la torre armada y lista por <b class="grad">${fmt(precio)}</b>.</p>
        <a class="btn btn--wa" ${waAttrs(waTorre())}>Quiero la torre</a>
+       ${precioTodo
+         ? `<p>¿Te llevas todo? La torre y todos los periféricos por <b class="grad">${fmt(precioTodo)}</b> en vez de ${fmt(sueltoTodo)}. Ahorras ${fmt(ahorroTodo)}.</p>
+            <a class="btn btn--wa" ${waAttrs(waTodo())}>Quiero todo el setup</a>`
+         : ""}
        ${bloquePeri}`
     : `<div class="ring ring--idle reveal" style="--pct:100"><div><strong>${D.componentes.length}</strong><span>piezas</span></div></div>
        <p>Las piezas de la torre nuevas suman <b>${fmt(torreRef)}</b>.</p>
        <a class="btn btn--wa" ${waAttrs(waTorre())}>Consultar precio de la torre</a>
        ${bloquePeri}`;
+
+  /* ---------- Carrito: arma tu pedido ---------- */
+  // Cada persona marca lo que quiere; el total se recalcula al instante. Si elige todo
+  // (torre + todos los periféricos con todas sus unidades) se aplica config.precioTodo.
+  // La selección se guarda en el navegador y el pedido se envía por WhatsApp.
+  const productos = [
+    {
+      id: "torre", nombre: "Torre completa RTX 4060 + i5-12600KF", corto: "Torre completa", falta: "la torre",
+      detalle: `RTX 4060 + i5-12600KF · ${D.componentes.length} piezas, armada`, precio: precio || 0, max: 1,
+      disponible: !!precio && !C.torreVendida,
+    },
+    ...D.perifericos.map((c) => ({
+      id: c.id, nombre: c.nombre, corto: c.nombre, falta: (c.unidad || c.categoria).toLowerCase(),
+      detalle: c.categoria + (c.cantidad > 1 ? ` · ${c.cantidad} disponibles` : ""),
+      precio: c.precioVenta || 0, max: c.cantidad || 1, disponible: !!c.precioVenta && !c.vendido,
+    })),
+  ];
+  const vendibles = productos.filter((p) => p.disponible);
+  const prod = (id) => productos.find((p) => p.id === id);
+  const CLAVE = "ventapc-pedido";
+  const pedido = new Map();
+  try {
+    Object.entries(JSON.parse(localStorage.getItem(CLAVE)) || {}).forEach(([id, n]) => {
+      const p = prod(id);
+      if (p && p.disponible) pedido.set(id, clamp(Math.round(n), 0, p.max));
+    });
+  } catch (_) { /* sin datos guardados */ }
+  const guardar = () => {
+    try { localStorage.setItem(CLAVE, JSON.stringify(Object.fromEntries(pedido))); } catch (_) { /* modo privado */ }
+  };
+  const cant = (id) => pedido.get(id) || 0;
+  const esTodo = () => !!precioTodo && vendibles.length > 0 && vendibles.every((p) => cant(p.id) === p.max);
+  const calcular = () => {
+    const sel = vendibles.filter((p) => cant(p.id) > 0);
+    const subtotal = sel.reduce((s, p) => s + p.precio * cant(p.id), 0);
+    const todo = esTodo();
+    return { sel, subtotal, todo, total: todo ? precioTodo : subtotal, unidades: sel.reduce((s, p) => s + cant(p.id), 0) };
+  };
+
+  const fila = (p) => `
+    <li class="cart__item${p.disponible ? "" : " is-sold"}" data-item="${p.id}">
+      <label class="cart__check">
+        <input type="checkbox" data-pick="${p.id}" ${p.disponible ? "" : "disabled"}>
+        <span class="cart__box" aria-hidden="true"></span>
+        <span class="cart__icon" aria-hidden="true">${ICON[p.id === "torre" ? "gabinete" : p.id] || ""}</span>
+        <span class="cart__txt"><strong>${esc(p.corto)}</strong><small>${esc(p.disponible ? p.detalle : "Vendido")}</small></span>
+      </label>
+      ${p.max > 1 && p.disponible
+        ? `<div class="cart__qty" role="group" aria-label="Unidades de ${esc(p.nombre)}">
+             <button type="button" data-qty="${p.id}" data-d="-1" aria-label="Quitar una unidad">−</button>
+             <output data-n="${p.id}">0</output>
+             <button type="button" data-qty="${p.id}" data-d="1" aria-label="Agregar una unidad">+</button>
+           </div>`
+        : ""}
+      <b class="cart__price">${p.disponible ? fmt(p.precio) + (p.max > 1 ? `<small>c/u</small>` : "") : "—"}</b>
+    </li>`;
+
+  $("#cart").innerHTML = `
+    <ul class="cart__list">${productos.map(fila).join("")}</ul>
+    <aside class="cart__sum" aria-live="polite">
+      <p class="cart__sumhead">Tu pedido <span id="cartCount"></span></p>
+      <ul class="cart__lines" id="cartLines"></ul>
+      <div class="cart__row cart__row--sub" id="cartSub" hidden><span>Por separado</span><b class="strike"></b></div>
+      <div class="cart__row cart__row--save" id="cartSave" hidden><span>Precio especial por todo</span><b></b></div>
+      <div class="cart__row cart__row--total"><span>Total</span><b id="cartTotal">${fmt(0)}</b></div>
+      <div class="cart__hint" id="cartHint" hidden></div>
+      <a class="btn btn--wa cart__send" id="cartSend" target="_blank" rel="noopener" aria-disabled="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-wa"/></svg>
+        Pedir por WhatsApp
+      </a>
+      <div class="cart__tools">
+        ${precioTodo ? `<button class="btn btn--sm btn--ghost" type="button" id="cartAll">Agregar todo</button>` : ""}
+        <button class="btn btn--sm btn--link" type="button" id="cartClear">Vaciar</button>
+      </div>
+    </aside>`;
+
+  // Barra flotante con el total mientras se recorre la página
+  const barra = document.createElement("a");
+  barra.className = "cartbar";
+  barra.href = "#pedido";
+  barra.innerHTML = `<span class="cartbar__n" id="barN">0</span><span class="cartbar__t"><small>Tu pedido</small><b id="barTotal"></b></span><span class="cartbar__go">Ver →</span>`;
+  document.body.appendChild(barra);
+  let pedidoVisible = false;
+  new IntersectionObserver(([en]) => { pedidoVisible = en.isIntersecting; pintarBarra(); }, { threshold: 0.15 }).observe($("#pedido"));
+
+  // El total cuenta hasta el nuevo valor en vez de saltar
+  const animarNumero = (el, hasta) => {
+    const desde = +el.dataset.v || 0;
+    el.dataset.v = hasta;
+    cancelAnimationFrame(el._raf);
+    if (reduceMotion || desde === hasta) { el.textContent = fmt(hasta); return; }
+    const t0 = performance.now(), dur = 380;
+    const paso = (t) => {
+      const k = ease(clamp((t - t0) / dur));
+      el.textContent = fmt(desde + (hasta - desde) * k);
+      if (k < 1) el._raf = requestAnimationFrame(paso);
+    };
+    el._raf = requestAnimationFrame(paso);
+  };
+
+  const mensajePedido = ({ sel, total, todo }) => {
+    const lineas = sel.map((p) => `• ${cant(p.id) > 1 ? `${cant(p.id)}× ` : ""}${p.nombre} (${fmt(p.precio * cant(p.id))})`);
+    return `¡Hola! Vi tu página y quiero comprar:\n${lineas.join("\n")}\n\nTotal: ${fmt(total)}${todo ? " (precio especial por todo el setup)" : ""}\n¿Sigue disponible?`;
+  };
+
+  const pintarBarra = () => {
+    const { unidades } = calcular();
+    barra.classList.toggle("is-on", unidades > 0 && !pedidoVisible);
+    barra.inert = !(unidades > 0 && !pedidoVisible);
+  };
+
+  const pintar = () => {
+    const r = calcular();
+    productos.forEach((p) => {
+      const n = cant(p.id);
+      const li = $(`[data-item="${p.id}"]`);
+      li.classList.toggle("is-on", n > 0);
+      const box = $(`[data-pick="${p.id}"]`, li);
+      box.checked = n > 0;
+      const out = $(`[data-n="${p.id}"]`, li);
+      if (out) {
+        out.textContent = n;
+        $(`[data-d="-1"]`, li).disabled = n === 0;
+        $(`[data-d="1"]`, li).disabled = n >= p.max;
+      }
+    });
+    $("#cartCount").textContent = r.unidades ? `· ${r.unidades} ${r.unidades === 1 ? "artículo" : "artículos"}` : "";
+    $("#cartLines").innerHTML = r.sel.length
+      ? r.sel.map((p) => `<li><span>${cant(p.id) > 1 ? `${cant(p.id)}× ` : ""}${esc(p.corto)}</span><i></i><b>${fmt(p.precio * cant(p.id))}</b></li>`).join("")
+      : `<li class="cart__empty">Aún no has elegido nada. Marca lo que quieras llevarte.</li>`;
+    $("#cartSub").hidden = $("#cartSave").hidden = !r.todo;
+    if (r.todo) {
+      $("#cartSub b").textContent = fmt(r.subtotal);
+      $("#cartSave b").textContent = "−" + fmt(r.subtotal - r.total);
+    }
+    animarNumero($("#cartTotal"), r.total);
+    $(".cart__sum").classList.toggle("is-deal", r.todo);
+
+    // Empujón hacia el precio especial: cuánto más cuesta llevarse todo
+    const hint = $("#cartHint");
+    const falta = precioTodo && r.sel.length && !r.todo ? precioTodo - r.subtotal : 0;
+    hint.hidden = !falta;
+    if (falta) {
+      const faltan = vendibles.filter((p) => cant(p.id) < p.max).map((p) => {
+        const m = p.max - cant(p.id);
+        return p.max > 1 ? `${m} ${p.falta}${m > 1 ? (p.falta.endsWith("r") ? "es" : "s") : ""}` : p.falta;
+      });
+      const plural = faltan.length > 1 || /^\d+ /.test(faltan[0]) && !/^1 /.test(faltan[0]);
+      const teFalta = `te ${plural ? "faltan" : "falta"} ${esc(faltan.join(", ").replace(/, ([^,]*)$/, " y $1"))}`;
+      hint.innerHTML = falta > 0
+        ? `Por <b>${fmt(falta)}</b> más te llevas todo el setup (${fmt(precioTodo)}): ${teFalta}.`
+        : `Llevándote todo pagas <b>${fmt(precioTodo)}</b>, menos de lo que llevas ahora: ${teFalta}.`;
+    }
+    $("#cartAll") && ($("#cartAll").hidden = r.todo);
+    $("#cartClear").hidden = !r.sel.length;
+
+    const send = $("#cartSend");
+    const listo = r.sel.length > 0 && waValido;
+    send.setAttribute("aria-disabled", String(!listo));
+    if (listo) send.href = `https://wa.me/${C.whatsapp}?text=${encodeURIComponent(mensajePedido(r))}`;
+    else send.removeAttribute("href");
+
+    document.querySelectorAll("[data-cart]").forEach((b) => {
+      const on = cant(b.dataset.cart) > 0;
+      b.setAttribute("aria-pressed", String(on));
+      b.classList.toggle("is-on", on);
+    });
+    $("#barN").textContent = r.unidades;
+    animarNumero($("#barTotal"), r.total);
+    pintarBarra();
+  };
+
+  const poner = (id, n) => {
+    const p = prod(id);
+    if (!p || !p.disponible) return;
+    n = clamp(n, 0, p.max);
+    if (n) pedido.set(id, n); else pedido.delete(id);
+    guardar();
+    pintar();
+  };
+
+  $("#cart").addEventListener("change", (e) => {
+    const box = e.target.closest("[data-pick]");
+    if (box) poner(box.dataset.pick, box.checked ? Math.max(1, cant(box.dataset.pick)) : 0);
+  });
+  $("#cart").addEventListener("click", (e) => {
+    const q = e.target.closest("[data-qty]");
+    if (q) poner(q.dataset.qty, cant(q.dataset.qty) + +q.dataset.d);
+    if (e.target.closest("#cartAll")) {
+      vendibles.forEach((p) => pedido.set(p.id, p.max));
+      guardar();
+      pintar();
+      toast(`Todo el setup por ${fmt(precioTodo)} ✔`);
+    }
+    if (e.target.closest("#cartClear")) { pedido.clear(); guardar(); pintar(); }
+    const send = e.target.closest("#cartSend");
+    if (send && send.getAttribute("aria-disabled") === "true") {
+      e.preventDefault();
+      toast(waValido ? "Marca al menos un artículo" : "Falta configurar el número de WhatsApp en js/data.js");
+    }
+  });
+  // Botones "Agregar" de las tarjetas, la ficha y la torre
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-cart]");
+    if (!b) return;
+    const id = b.dataset.cart, p = prod(id);
+    const quitar = cant(id) > 0;
+    poner(id, quitar ? 0 : 1);
+    toast(quitar ? `Quitaste: ${p.corto}` : `Agregado: ${p.corto} · Total ${fmt(calcular().total)}`);
+  });
+  // Si se cambia el pedido en otra pestaña, se refleja aquí
+  addEventListener("storage", (e) => {
+    if (e.key !== CLAVE) return;
+    pedido.clear();
+    try { Object.entries(JSON.parse(e.newValue) || {}).forEach(([id, n]) => prod(id)?.disponible && n > 0 && pedido.set(id, clamp(n, 0, prod(id).max))); } catch (_) {}
+    pintar();
+  });
+  pintar();
 
   /* ---------- Datos de la venta ---------- */
   const facts = [

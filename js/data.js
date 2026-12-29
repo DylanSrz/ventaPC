@@ -8,8 +8,10 @@
  *    "galeria" son fotos extra que se ven en la ficha del producto.
  *  - La torre (componentes) se vende completa por config.precioTorre.
  *    Cada periférico se vende por separado por su "precioVenta" (precio por unidad).
+ *  - config.precioTodo: precio especial si se llevan todo (torre + periféricos).
  *  - Para marcar un periférico como vendido: vendido: true. Para la torre: config.torreVendida: true
  *  - cantidad: unidades disponibles (ej. dos monitores). Si vendes uno, cámbialo a 1.
+ *    En el carrito de la página la persona elige cuántas unidades quiere.
  *  - precioReferencia: valor de referencia de la pieza nueva (lo define el vendedor).
  *    Opcional: fuentePrecio muestra de dónde salió el precio en la ficha.
  */
@@ -20,7 +22,10 @@ window.VENTA = {
     mensajeWhatsapp: "¡Hola! Vi tu PC gamer en la página y me interesa. ¿Sigue disponible?",
 
     // Precio de la torre completa (las 8 piezas, armada). null = aún no definido ("Consultar precio")
-    precioTorre: 5880000,
+    precioTorre: 5500000,
+    // Precio especial por todo el setup (torre + todos los periféricos). null = sin oferta.
+    // Solo se muestra mientras la torre y todos los periféricos sigan disponibles.
+    precioTodo: 7300000,
     // true cuando la torre ya se vendió (los periféricos siguen a la venta)
     torreVendida: false,
 
@@ -203,6 +208,7 @@ window.VENTA = {
       categoria: "Monitores",
       nombre: "LG UltraGear 24GQ50F-B",
       cantidad: 2,
+      unidad: "monitor", // cómo se nombra una unidad en el carrito ("te falta 1 monitor")
       corto: "2× 24\" 165 Hz",
       precioVenta: 410000,
       precioReferencia: 690800,
