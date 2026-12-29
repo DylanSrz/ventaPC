@@ -9,7 +9,8 @@ Landing page para vender mi PC gamer completo (torre y periféricos). Está hech
 ## ✨ Qué hace
 
 - **Un solo archivo de datos:** precios, componentes y textos viven en `js/data.js`, y la página se arma desde ahí.
-- **Torre completa y periféricos por separado:** la torre tiene un precio y cada periférico el suyo, con su propio botón de WhatsApp.
+- **Torre completa y periféricos por separado:** la torre tiene un precio y cada periférico el suyo.
+- **Carrito de compras:** cada persona marca lo que quiere (y cuántos monitores), el total se actualiza al instante y, si elige todo, se aplica el precio especial. El pedido se envía por WhatsApp con la lista y el total, y la selección se guarda en el navegador.
 - **Ahorro calculado:** suma los precios de referencia de la torre y muestra cuánto se ahorra frente a su precio.
 - **Ficha por componente** con especificaciones y galería de imágenes.
 - **Botón a WhatsApp** con un mensaje ya escrito.
