@@ -37,7 +37,8 @@ Todo está en **`js/data.js`**:
 | Qué | Dónde |
 | --- | --- |
 | Número de WhatsApp | `config.whatsapp` (ej. `573001234567`, sin `+` ni espacios) |
-| Precio de la torre completa | `config.precioTorre` (ej. `5880000`). Con `null` se muestra "Consultar" |
+| Precio de la torre completa | `config.precioTorre` (ej. `5500000`). Con `null` se muestra "Consultar" |
+| Precio especial por todo el setup | `config.precioTodo` (ej. `7300000`). Solo se muestra si todo sigue disponible y cuesta menos que por separado |
 | Marcar la torre como vendida | `config.torreVendida: true` |
 | Precio de cada periférico | `precioVenta` de cada periférico (por unidad; los monitores son "c/u") |
 | Ciudad / forma de entrega | `config.ubicacion`, `config.entrega` |

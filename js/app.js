@@ -27,6 +27,11 @@
   const periDisponibles = D.perifericos.filter((c) => c.precioVenta && !c.vendido);
   const periDesde = periDisponibles.length ? Math.min(...periDisponibles.map((c) => c.precioVenta)) : 0;
   const cu = (c) => (c.cantidad > 1 ? " c/u" : "");
+  // Precio especial por todo: solo si la torre y todos los periféricos siguen disponibles
+  const sueltoTodo = (precio || 0) + D.perifericos.reduce((s, c) => s + (c.precioVenta || 0) * (c.cantidad || 1), 0);
+  const todoDisponible = !!precio && !C.torreVendida && D.perifericos.every((c) => c.precioVenta && !c.vendido);
+  const precioTodo = todoDisponible && C.precioTodo && C.precioTodo < sueltoTodo ? C.precioTodo : 0;
+  const ahorroTodo = precioTodo ? sueltoTodo - precioTodo : 0;
 
   // Precio de cada pieza dentro de la torre: el mismo descuento para todas, proporcional a su
   // valor de referencia. Se redondea a centenas repartiendo el sobrante para que la suma dé
@@ -66,6 +71,7 @@
   // Mensaje propio para pedir la torre o un periférico concreto
   const waPedido = (texto) => `https://wa.me/${C.whatsapp}?text=${encodeURIComponent(`¡Hola! Vi tu página y me interesa: ${texto}. ¿Sigue disponible?`)}`;
   const waTorre = () => waPedido(`la torre RTX 4060 + i5-12600KF${precio ? ` (${fmt(precio)})` : ""}`);
+  const waTodo = () => waPedido(`todo el setup: torre + periféricos (${fmt(precioTodo)})`);
   const waPeri = (c) => waPedido(`${c.nombre}${c.precioVenta ? ` (${fmt(c.precioVenta)}${cu(c)})` : ""}`);
   document.querySelectorAll(".js-wa").forEach((a) => {
     if (waValido) a.href = waLink();
@@ -82,7 +88,9 @@
   document.querySelectorAll("[data-bind]").forEach((el) => (el.textContent = C[el.dataset.bind] || ""));
 
   /* ---------- Hero ---------- */
-  const lineaPeri = periDesde
+  const lineaPeri = precioTodo
+    ? `<a class="price__peri" href="#precio">Todo el setup con periféricos por ${fmt(precioTodo)} →</a>`
+    : periDesde
     ? `<a class="price__peri" href="#perifericos">Monitores y periféricos por separado, desde ${fmt(periDesde)} →</a>`
     : "";
   $("#heroPrice").innerHTML = C.torreVendida
@@ -550,6 +558,12 @@
         : `<div class="receipt__tot receipt__tot--big"><span>Torre completa</span><b>Consultar</b></div>`}
       <p class="receipt__sec receipt__sec--gap">Periféricos · por separado</p>
       <ul>${D.perifericos.map(linea).join("")}</ul>
+      ${precioTodo
+        ? `<p class="receipt__sec receipt__sec--gap">Todo el setup · torre + periféricos</p>
+           <div class="receipt__tot"><span>Por separado</span><b class="strike">${fmt(sueltoTodo)}</b></div>
+           <div class="receipt__tot receipt__tot--save"><span>Precio especial</span><b>−${fmt(ahorroTodo)}</b></div>
+           <div class="receipt__tot receipt__tot--big"><span>Todo el setup</span><b>${fmt(precioTodo)}</b></div>`
+        : ""}
       ${C.notaPrecios ? `<p class="receipt__note">* ${esc(C.notaPrecios)}</p>` : ""}
       <div class="barcode">${barcode}</div>
     </div>`;
@@ -567,6 +581,10 @@
     ? `<div class="ring reveal" style="--pct:${ahorroPct}"><div><strong>${ahorroPct}%</strong><span>de ahorro</span></div></div>
        <p>Las ${D.componentes.length} piezas de la torre nuevas suman <b>${fmt(torreRef)}</b>. Te llevas la torre armada y lista por <b class="grad">${fmt(precio)}</b>.</p>
        <a class="btn btn--wa" ${waAttrs(waTorre())}>Quiero la torre</a>
+       ${precioTodo
+         ? `<p>¿Te llevas todo? La torre y todos los periféricos por <b class="grad">${fmt(precioTodo)}</b> en vez de ${fmt(sueltoTodo)}. Ahorras ${fmt(ahorroTodo)}.</p>
+            <a class="btn btn--wa" ${waAttrs(waTodo())}>Quiero todo el setup</a>`
+         : ""}
        ${bloquePeri}`
     : `<div class="ring ring--idle reveal" style="--pct:100"><div><strong>${D.componentes.length}</strong><span>piezas</span></div></div>
        <p>Las piezas de la torre nuevas suman <b>${fmt(torreRef)}</b>.</p>
